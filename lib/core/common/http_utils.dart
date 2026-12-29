@@ -147,8 +147,12 @@ class HTTPUtils {
       if (_shouldTryCertificateFallback(uri)) {
         final fallback = createHttpsClient(useCertificateFile: true);
         try {
-          return await send(fallback);
+          final response = await send(fallback);
+          // Keep this client: closing it would cut a response still streaming.
+          ioClient = fallback;
+          return response;
         } on HandshakeException catch (fallbackError) {
+          fallback.close();
           logger.error(
               this.runtimeType.toString(),
               "TLS validation failed with both system store and certificate file. "
@@ -156,8 +160,6 @@ class HTTPUtils {
               "Primary error: ${primaryError.toString().trim()} | "
               "Fallback error: ${fallbackError.toString().trim()}");
           rethrow;
-        } finally {
-          fallback.close();
         }
       }
       logger.error(
@@ -191,10 +193,10 @@ class HTTPUtils {
   /// Do a streamed GET request with TLS fallback handling.
   Future<http.StreamedResponse> getStream(
       Uri uri, Map<String, String> headers) async {
-    final request = http.Request('GET', uri)..headers.addAll(headers);
     return await _sendWithTlsHandling(
       uri,
-      (client) => client.send(request),
+      (client) =>
+          client.send(http.Request('GET', uri)..headers.addAll(headers)),
     ) as http.StreamedResponse;
   }
 
