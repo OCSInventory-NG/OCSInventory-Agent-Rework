@@ -286,7 +286,7 @@ class Deployment {
             );
             actionStatus = result["actionStatus"];
             errorComment = result["errorComment"];
-            status = result["status"];
+            if (actionStatus != 0) status = 1;
             break;
           case "STORE":
             String fileUrl = action["file"]["file"];
@@ -306,7 +306,7 @@ class Deployment {
             );
             actionStatus = result["actionStatus"];
             errorComment = result["errorComment"];
-            status = result["status"];
+            if (actionStatus != 0) status = 1;
 
             if (actionStatus == 0) {
               // Delete the package directory after storing the file
@@ -342,7 +342,7 @@ class Deployment {
             );
             actionStatus = result["actionStatus"];
             errorComment = result["errorComment"];
-            status = result["status"];
+            if (actionStatus != 0) status = 1;
 
             // Delete the package directory after launching the file
             var packageDirectory = Directory(packagePath);
@@ -884,6 +884,8 @@ class Deployment {
               return response.stream.drain();
             }
           }
+        }).catchError((error) {
+          if (!completer.isCompleted) completer.completeError(error);
         });
       } finally {
         // Get the future from the completer
